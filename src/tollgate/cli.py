@@ -1,5 +1,10 @@
 """Command-line interface for Tollgate."""
 
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
 import typer
 
 from tollgate import __version__
@@ -9,6 +14,8 @@ app = typer.Typer(
     help="Tollgate real-time transaction risk engine CLI.",
     no_args_is_help=True,
 )
+baseline_app = typer.Typer(help="Baseline modeling experiments.", no_args_is_help=True)
+app.add_typer(baseline_app, name="baseline")
 
 
 @app.callback()
@@ -20,6 +27,38 @@ def main() -> None:
 def version() -> None:
     """Print the installed Tollgate version."""
     typer.echo(f"tollgate {__version__}")
+
+
+@baseline_app.command("ulb")
+def baseline_ulb(
+    data_path: Annotated[
+        Path | None,
+        typer.Option("--data", help="Path to creditcard.csv (defaults to data/raw/ulb/)."),
+    ] = None,
+    download_missing: Annotated[
+        bool,
+        typer.Option("--download/--no-download", help="Download ULB dataset if missing."),
+    ] = True,
+    seed: Annotated[int, typer.Option("--seed", help="Random seed.")] = 42,
+    rf_estimators: Annotated[
+        int, typer.Option("--rf-estimators", help="Number of trees for Random Forest.")
+    ] = 100,
+) -> None:
+    """Run the ULB Credit Card Fraud baseline comparison."""
+    from tollgate.baseline.ulb_baseline import run_ulb_benchmark
+    from tollgate.datasets.ulb import load
+
+    df = load(data_path, download_if_missing=download_missing)
+    summary, _, info = run_ulb_benchmark(df, seed=seed, rf_estimators=rf_estimators)
+    typer.echo(
+        f"Temporal split -> train: {int(info['train_rows'])} ({int(info['train_frauds'])} fraud), "
+        f"test: {int(info['test_rows'])} ({int(info['test_frauds'])} fraud)"
+    )
+    typer.echo(
+        f"Always-approve -> accuracy: {info['always_approve_accuracy']:.5f}, "
+        f"cost: €{info['always_approve_cost_eur']:.2f}"
+    )
+    typer.echo(summary.to_string(index=False))
 
 
 if __name__ == "__main__":
