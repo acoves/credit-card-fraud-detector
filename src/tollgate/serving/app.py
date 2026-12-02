@@ -9,7 +9,7 @@ from typing import Any
 
 import redis.asyncio as aioredis
 from fastapi import FastAPI, Response
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from tollgate import __version__
@@ -74,7 +74,6 @@ def create_app(
     fastapi_app = FastAPI(
         title="Tollgate Scoring API",
         version=__version__,
-        default_response_class=ORJSONResponse,
         lifespan=lifespan,
     )
 
@@ -92,12 +91,12 @@ def create_app(
         try:
             await fastapi_app.state.redis.ping()
         except Exception:
-            return ORJSONResponse(
+            return JSONResponse(
                 status_code=503,
                 content={"status": "not_ready", "reason": "redis_unavailable"},
             )
         active_bundle: ModelBundle | None = fastapi_app.state.bundle
-        return ORJSONResponse(
+        return JSONResponse(
             status_code=200,
             content={
                 "status": "ready",
