@@ -21,16 +21,17 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app/src /app/src
-COPY configs ./configs
+COPY --chown=tollgate:tollgate --from=builder /app/.venv /app/.venv
+COPY --chown=tollgate:tollgate --from=builder /app/src /app/src
+COPY --chown=tollgate:tollgate configs ./configs
 
 RUN mkdir -p /app/var/outbox /app/data /app/artifacts \
-    && chown -R tollgate:tollgate /app
+    && chown tollgate:tollgate /app /app/var /app/var/outbox /app/data /app/artifacts
 
 USER tollgate
 
 ENV PATH="/app/.venv/bin:$PATH" \
+    OMP_NUM_THREADS="1" \
     PYTHONUNBUFFERED=1
 
 EXPOSE 8000
@@ -38,4 +39,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=2)"
 
-CMD ["uvicorn", "tollgate.serving.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["uvicorn", "tollgate.serving.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
