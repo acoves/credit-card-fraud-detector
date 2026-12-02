@@ -79,6 +79,22 @@ services:
       redpanda:
         condition: service_healthy
 
+  shadow-scorer:
+    image: tollgate:local
+    build: .
+    command: ["tollgate", "worker", "shadow", "--bootstrap", "redpanda:9092", "--model-dir", "/app/artifacts/models", "--out", "/app/data/shadow"]
+    healthcheck:
+      disable: true
+    ports:
+      - "9102:9102"
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./configs:/app/configs:ro
+      - ./data:/app/data
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
   prometheus:
     image: prom/prometheus:v2.54.1
     ports:

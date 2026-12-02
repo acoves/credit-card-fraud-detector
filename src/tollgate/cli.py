@@ -243,6 +243,124 @@ def replay(
     typer.echo(json.dumps(asdict(summary), indent=2))
 
 
+@worker_app.command("shadow")
+def worker_shadow(
+    bootstrap: Annotated[
+        str | None,
+        typer.Option("--bootstrap", help="Kafka/Redpanda bootstrap servers."),
+    ] = None,
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry directory."),
+    ] = Path("artifacts/models"),
+    policy: Annotated[
+        Path,
+        typer.Option("--policy", help="Path to policy YAML config."),
+    ] = Path("configs/policy.yaml"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Shadow scored Parquet output directory."),
+    ] = Path("data/shadow"),
+    metrics_port: Annotated[
+        int,
+        typer.Option("--metrics-port", help="Prometheus HTTP exporter port."),
+    ] = 9102,
+) -> None:
+    """Run the out-of-process challenger shadow scorer worker."""
+    import asyncio
+
+    from tollgate.config import Settings
+    from tollgate.streaming.shadow import run_shadow_worker
+
+    settings = Settings()
+    cfg_bootstrap = bootstrap or settings.kafka_bootstrap or "localhost:9092"
+    asyncio.run(
+        run_shadow_worker(
+            bootstrap_servers=cfg_bootstrap,
+            model_dir=model_dir,
+            policy_path=policy,
+            out_dir=out,
+            metrics_port=metrics_port,
+        )
+    )
+
+
+@app.command()
+def promote(
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry directory."),
+    ] = Path("artifacts/models"),
+    features: Annotated[
+        Path,
+        typer.Option("--features", help="Path to offline features.parquet."),
+    ] = Path("data/features/features.parquet"),
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    policy: Annotated[
+        Path,
+        typer.Option("--policy", help="Path to policy YAML config."),
+    ] = Path("configs/policy.yaml"),
+    rules: Annotated[
+        Path,
+        typer.Option("--rules", help="Path to rules YAML config."),
+    ] = Path("configs/rules.yaml"),
+    training: Annotated[
+        Path,
+        typer.Option("--training", help="Path to training YAML config."),
+    ] = Path("configs/training.yaml"),
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Evaluate gates without mutating registry.json."),
+    ] = False,
+) -> None:
+    """Evaluate all 5 promotion gates and promote challenger to champion."""
+    from tollgate.training.promotion import PromotionGateError, promote_with_gates
+
+    try:
+        report = promote_with_gates(
+            model_dir=model_dir,
+            features_path=features,
+            sim_dir=sim,
+            policy_path=policy,
+            rules_path=rules,
+            training_path=training,
+            dry_run=dry_run,
+        )
+    except PromotionGateError as exc:
+        for gate in exc.report.gates:
+            status = "PASS" if gate.passed else "FAIL"
+            typer.echo(f"[{status}] {gate.name}: {gate.detail} (threshold={gate.threshold})")
+        raise typer.Exit(code=1) from exc
+
+    for gate in report.gates:
+        typer.echo(f"[PASS] {gate.name}: {gate.detail} (threshold={gate.threshold})")
+    if dry_run:
+        typer.echo(
+            f"Dry run complete: {report.challenger_version} passed all gates "
+            f"(champion remains {report.champion_version})."
+        )
+    else:
+        typer.echo(f"Promoted {report.challenger_version} to champion.")
+
+
+@app.command()
+def rollback(
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry directory."),
+    ] = Path("artifacts/models"),
+) -> None:
+    """Roll back the active champion to the previous champion version."""
+    from tollgate.training.registry import ModelRegistry
+
+    registry = ModelRegistry(model_dir)
+    restored = registry.rollback()
+    typer.echo(f"Rolled back champion to {restored}")
+
+
 @baseline_app.command("ulb")
 def baseline_ulb(
     data_path: Annotated[
