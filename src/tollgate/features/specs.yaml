@@ -1,0 +1,12 @@
+version: 1
+entity: card
+aggregations: [count, sum, max]
+bucket_groups:
+  - bucket_seconds: 10
+    windows: [60, 300]
+  - bucket_seconds: 60
+    windows: [3600]
+  - bucket_seconds: 3600
+    windows: [86400]
+  - bucket_seconds: 86400
+    windows: [2592000]
