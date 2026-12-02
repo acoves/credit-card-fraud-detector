@@ -47,3 +47,8 @@ FEATURE_STALENESS = Histogram(
     "Age in seconds of async merchant signals relative to event time.",
     buckets=(1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 3600.0),
 )
+
+LATE_EVENTS_TOTAL = Counter(
+    "tollgate_late_events_total",
+    "Count of stream events skipped because event_ts fell behind allowed lateness.",
+)

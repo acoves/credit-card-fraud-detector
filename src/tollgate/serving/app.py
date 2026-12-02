@@ -15,9 +15,10 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from tollgate import __version__
 from tollgate.config import PolicyConfig, RulesConfig, Settings, load_yaml_config
 from tollgate.features.online import OnlineFeatureStore
+from tollgate.serving.publisher import EventPublisher, KafkaEventPublisher, NullPublisher
 from tollgate.serving.runtime import ModelBundle
 from tollgate.serving.schemas import ScoreRequest, ScoreResponse
-from tollgate.serving.service import EventPublisher, NoopPublisher, ScoringService
+from tollgate.serving.service import ScoringService
 
 
 def create_app(
@@ -54,7 +55,22 @@ def create_app(
             idem_ttl_s=cfg_settings.idem_ttl_s,
             inflight_wait_ms=cfg_settings.inflight_wait_ms,
         )
-        active_publisher = publisher or NoopPublisher()
+        if publisher is not None:
+            active_publisher: EventPublisher = publisher
+            owns_publisher = False
+        elif cfg_settings.kafka_bootstrap:
+            active_publisher = KafkaEventPublisher(
+                cfg_settings.kafka_bootstrap,
+                outbox_dir=cfg_settings.outbox_dir,
+            )
+            owns_publisher = True
+        else:
+            active_publisher = NullPublisher()
+            owns_publisher = False
+
+        if owns_publisher:
+            await active_publisher.start()
+
         fastapi_app.state.redis = client
         fastapi_app.state.bundle = loaded_bundle
         fastapi_app.state.service = ScoringService(
@@ -68,6 +84,8 @@ def create_app(
         try:
             yield
         finally:
+            if owns_publisher:
+                await active_publisher.close()
             if owns_redis:
                 await client.aclose()
 

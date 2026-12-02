@@ -15,7 +15,9 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 baseline_app = typer.Typer(help="Baseline modeling experiments.", no_args_is_help=True)
+worker_app = typer.Typer(help="Streaming background workers.", no_args_is_help=True)
 app.add_typer(baseline_app, name="baseline")
+app.add_typer(worker_app, name="worker")
 
 
 @app.callback()
@@ -142,6 +144,50 @@ def evaluate(
         command_str=cmd,
     )
     typer.echo(f"Wrote evaluation report to {report_path}")
+
+
+@worker_app.command("sink")
+def worker_sink(
+    bootstrap: Annotated[
+        str | None,
+        typer.Option("--bootstrap", help="Kafka/Redpanda bootstrap servers."),
+    ] = None,
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Offline Parquet output directory."),
+    ] = Path("data/offline/scored_events"),
+) -> None:
+    """Run the scored_events -> Parquet offline sink consumer."""
+    import asyncio
+
+    from tollgate.config import Settings
+    from tollgate.streaming.sink import run_sink_worker
+
+    cfg_bootstrap = bootstrap or Settings().kafka_bootstrap or "localhost:9092"
+    asyncio.run(run_sink_worker(bootstrap_servers=cfg_bootstrap, out_dir=out))
+
+
+@worker_app.command("merchant")
+def worker_merchant(
+    bootstrap: Annotated[
+        str | None,
+        typer.Option("--bootstrap", help="Kafka/Redpanda bootstrap servers."),
+    ] = None,
+    redis_url: Annotated[
+        str | None,
+        typer.Option("--redis-url", help="Redis URL."),
+    ] = None,
+) -> None:
+    """Run the event-time merchant feature worker."""
+    import asyncio
+
+    from tollgate.config import Settings
+    from tollgate.streaming.merchant_worker import run_merchant_worker
+
+    settings = Settings()
+    cfg_bootstrap = bootstrap or settings.kafka_bootstrap or "localhost:9092"
+    cfg_redis = redis_url or settings.redis_url
+    asyncio.run(run_merchant_worker(bootstrap_servers=cfg_bootstrap, redis_url=cfg_redis))
 
 
 @baseline_app.command("ulb")
