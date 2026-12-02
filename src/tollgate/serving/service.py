@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Protocol
 
 import orjson
 
@@ -20,22 +19,9 @@ from tollgate.serving.metrics import (
     FEATURE_STALENESS,
     REQUEST_LATENCY,
 )
+from tollgate.serving.publisher import EventPublisher, NullPublisher
 from tollgate.serving.runtime import ModelBundle
 from tollgate.serving.schemas import ScoreRequest, ScoreResponse
-
-
-class EventPublisher(Protocol):
-    """Protocol for async scored_events publishing."""
-
-    def publish(self, event: dict[str, Any]) -> None:
-        """Queue a scored event asynchronously without blocking the request path."""
-
-
-class NoopPublisher:
-    """Default no-op publisher when Kafka/Redpanda publishing is disabled."""
-
-    def publish(self, event: dict[str, Any]) -> None:
-        return None
 
 
 class ScoringService:
@@ -56,7 +42,7 @@ class ScoringService:
         self.rules_cfg = rules_cfg
         self.store = store
         self.bundle = bundle
-        self.publisher: EventPublisher = publisher or NoopPublisher()
+        self.publisher: EventPublisher = publisher or NullPublisher()
 
     def _fail_open_decision(self, amount: float) -> DecisionAction:
         return "approve" if amount <= self.policy_cfg.degraded_amount_threshold else "challenge"
