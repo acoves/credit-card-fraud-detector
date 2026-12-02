@@ -1,0 +1,8 @@
+chargeback_fee: 20.0
+margin_rate: 0.03
+churn_cost: 10.0
+abandonment_rate: 0.05
+fraud_pass_rate: 0.10
+liability_shift: 0.80
+ops_fee: 5.0
+degraded_amount_threshold: 150.0
