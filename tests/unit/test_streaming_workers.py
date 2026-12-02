@@ -11,7 +11,10 @@ import pyarrow.parquet as pq
 from tollgate.features.specs import FEATURES_FULL
 from tollgate.serving.metrics import LATE_EVENTS_TOTAL
 from tollgate.serving.publisher import KafkaEventPublisher
+from tollgate.simulator.config import load_simulator_config
+from tollgate.simulator.generator import run_simulation
 from tollgate.streaming.merchant_worker import MerchantAggregator
+from tollgate.streaming.replayer import prepare_replay_payloads
 from tollgate.streaming.sink import OfflineSink
 
 
@@ -118,3 +121,17 @@ async def test_merchant_worker_event_time_and_allowed_lateness() -> None:
     assert accepted is False
     assert LATE_EVENTS_TOTAL._value.get() == before_late + 1
     await redis.aclose()
+
+
+def test_prepare_replay_payloads_duplicates_and_order(tmp_path: Path) -> None:
+    cfg, cfg_hash = load_simulator_config(Path("configs/simulator_ci.yaml"))
+    sim_dir = tmp_path / "sim"
+    run_simulation(cfg, sim_dir, config_hash=cfg_hash)
+
+    payloads = prepare_replay_payloads(
+        sim_dir, limit=100, duplicates_rate=0.20, out_of_order_rate=0.05, seed=7
+    )
+    assert len(payloads) > 100
+    assert {"transaction_id", "card_id", "merchant_id", "amount", "timestamp"} <= set(
+        payloads[0].keys()
+    )
