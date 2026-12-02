@@ -19,9 +19,11 @@ worker_app = typer.Typer(help="Streaming background workers.", no_args_is_help=T
 experiment_app = typer.Typer(
     help="Delayed-feedback and counterfactual experiments.", no_args_is_help=True
 )
+monitor_app = typer.Typer(help="Drift and calibration monitoring.", no_args_is_help=True)
 app.add_typer(baseline_app, name="baseline")
 app.add_typer(worker_app, name="worker")
 app.add_typer(experiment_app, name="experiment")
+app.add_typer(monitor_app, name="monitor")
 
 
 @app.callback()
@@ -382,6 +384,62 @@ def experiment_exploration(
         f"Explored {res.explored_count}/{res.eligible_count} declines (< EUR {max_amount:.2f}), "
         f"direct cost EUR {res.direct_exploration_cost_eur:.2f}; wrote {res.report_path}"
     )
+
+
+@monitor_app.command("drift")
+def monitor_drift(
+    features: Annotated[
+        Path,
+        typer.Option("--features", help="Path to offline features.parquet."),
+    ] = Path("data/features/features.parquet"),
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    policy: Annotated[
+        Path,
+        typer.Option("--policy", help="Path to policy YAML config."),
+    ] = Path("configs/policy.yaml"),
+    rules: Annotated[
+        Path,
+        typer.Option("--rules", help="Path to rules YAML config."),
+    ] = Path("configs/rules.yaml"),
+    training: Annotated[
+        Path,
+        typer.Option("--training", help="Path to training YAML config."),
+    ] = Path("configs/training.yaml"),
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry directory."),
+    ] = Path("artifacts/models"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output markdown report path."),
+    ] = Path("reports/drift.md"),
+) -> None:
+    """Compute feature/score PSI, alert drift, lagged Brier, and time-to-detect."""
+    from tollgate.monitoring.drift_report import run_drift_monitoring
+
+    cmd = (
+        f"uv run tollgate monitor drift --features {features} --sim {sim} "
+        f"--model-dir {model_dir} --out {out}"
+    )
+    res = run_drift_monitoring(
+        features_path=features,
+        sim_dir=sim,
+        policy_path=policy,
+        rules_path=rules,
+        training_path=training,
+        model_dir=model_dir,
+        out_path=out,
+        command_str=cmd,
+    )
+    typer.echo(f"Wrote drift report to {res.report_path}")
+    for det in res.detections:
+        typer.echo(
+            f"  {det.scenario} (onset day {det.onset_day}): "
+            f"TTD={det.time_to_detect_days}d via {det.trigger_signal}"
+        )
 
 
 if __name__ == "__main__":
