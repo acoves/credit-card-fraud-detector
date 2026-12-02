@@ -12,3 +12,8 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ["merchant-worker:9101"]
+
+  - job_name: tollgate-shadow-scorer
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["shadow-scorer:9102"]

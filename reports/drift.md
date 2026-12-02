@@ -39,3 +39,10 @@
 ## Drift Timeline
 
 ![Drift Monitoring Timeline](drift_timeline.png)
+
+## Drift Recovery & Challenger Promotion
+
+See [drift_recovery.md](drift_recovery.md) for the full 5-gate challenger recovery evaluation on post-drift holdout Days 91-119 (`329,647` transactions):
+
+- **Stage 1 (`post-drift-cold-v2`, blocked):** Cold retrain improved savings (`+17.85%`) and Brier (`-0.00647`), but was blocked by `disagreement_rate` (`34.12% > 5.0%`) and `alert_rate_capacity` (`1.957x > 1.25x`).
+- **Stage 2 (`post-drift-warm-v2`, promoted):** 10-tree warm-start continuation passed all 5 strict promotion gates (`+8.67%` net savings lift to EUR `506,084.36`, `-0.00247` Brier delta, `3.35%` disagreement, `0.144 ms` single-row p99, `1.102x` alert capacity), promoted cleanly, and verified instant registry rollback to `pre-drift-v1`.
