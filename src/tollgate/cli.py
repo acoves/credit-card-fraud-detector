@@ -103,6 +103,47 @@ def train(
     typer.echo(json.dumps(metadata["metrics"], indent=2))
 
 
+@app.command()
+def evaluate(
+    policy: Annotated[
+        Path,
+        typer.Option("--policy", help="Path to policy YAML config."),
+    ] = Path("configs/policy.yaml"),
+    rules: Annotated[
+        Path,
+        typer.Option("--rules", help="Path to rules YAML config."),
+    ] = Path("configs/rules.yaml"),
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry directory."),
+    ] = Path("artifacts/models"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output markdown report path."),
+    ] = Path("reports/evaluation.md"),
+    version: Annotated[
+        str | None,
+        typer.Option("--version", help="Model version to evaluate (defaults to champion)."),
+    ] = None,
+) -> None:
+    """Evaluate trained models and cost-policy sensitivity on temporal holdout."""
+    from tollgate.evaluation.report import run_evaluation
+
+    cmd = (
+        f"uv run tollgate evaluate --policy {policy} --rules {rules} "
+        f"--model-dir {model_dir} --out {out}"
+    )
+    report_path = run_evaluation(
+        policy_path=policy,
+        rules_path=rules,
+        model_dir=model_dir,
+        out_path=out,
+        version=version,
+        command_str=cmd,
+    )
+    typer.echo(f"Wrote evaluation report to {report_path}")
+
+
 @baseline_app.command("ulb")
 def baseline_ulb(
     data_path: Annotated[

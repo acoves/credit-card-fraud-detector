@@ -51,3 +51,26 @@ jobs:
             echo ""
             cat coverage.md
           } >> "$GITHUB_STEP_SUMMARY"
+
+  training-smoke:
+    name: training-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen --group dev
+      - name: Run CI preset simulate -> features -> train -> evaluate
+        run: |
+          uv run tollgate simulate --config configs/simulator_ci.yaml --out /tmp/sim_ci
+          uv run tollgate build-features --sim /tmp/sim_ci --out /tmp/features_ci.parquet
+          uv run tollgate train --config configs/training_ci.yaml --features /tmp/features_ci.parquet --sim /tmp/sim_ci --model-dir /tmp/models_ci
+          uv run tollgate evaluate --policy configs/policy.yaml --rules configs/rules.yaml --model-dir /tmp/models_ci --out /tmp/reports_ci/evaluation.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: training-smoke-reports
+          path: /tmp/reports_ci

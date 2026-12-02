@@ -1,0 +1,30 @@
+blocked_cards: []
+rules:
+  - name: blocklisted_card
+    stage: 1
+    field: card_id
+    operator: in
+    value: []
+    action: decline
+    reason: "rule:blocklisted_card"
+  - name: hard_amount_limit
+    stage: 1
+    field: amount
+    operator: gt
+    value: 10000.0
+    action: decline
+    reason: "rule:amount_over_limit"
+  - name: high_card_velocity_1m
+    stage: 2
+    field: card_count_60s
+    operator: gt
+    value: 10.0
+    action: challenge
+    reason: "rule:card_count_60s>10"
+  - name: high_merchant_distinct_cards_10m
+    stage: 2
+    field: merchant_distinct_cards_10m
+    operator: gt
+    value: 30.0
+    action: challenge
+    reason: "rule:merchant_distinct_cards_10m>30"
