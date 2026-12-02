@@ -15,7 +15,9 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 baseline_app = typer.Typer(help="Baseline modeling experiments.", no_args_is_help=True)
+worker_app = typer.Typer(help="Streaming background workers.", no_args_is_help=True)
 app.add_typer(baseline_app, name="baseline")
+app.add_typer(worker_app, name="worker")
 
 
 @app.callback()
@@ -142,6 +144,97 @@ def evaluate(
         command_str=cmd,
     )
     typer.echo(f"Wrote evaluation report to {report_path}")
+
+
+@worker_app.command("sink")
+def worker_sink(
+    bootstrap: Annotated[
+        str | None,
+        typer.Option("--bootstrap", help="Kafka/Redpanda bootstrap servers."),
+    ] = None,
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Offline Parquet output directory."),
+    ] = Path("data/offline/scored_events"),
+) -> None:
+    """Run the scored_events -> Parquet offline sink consumer."""
+    import asyncio
+
+    from tollgate.config import Settings
+    from tollgate.streaming.sink import run_sink_worker
+
+    cfg_bootstrap = bootstrap or Settings().kafka_bootstrap or "localhost:9092"
+    asyncio.run(run_sink_worker(bootstrap_servers=cfg_bootstrap, out_dir=out))
+
+
+@worker_app.command("merchant")
+def worker_merchant(
+    bootstrap: Annotated[
+        str | None,
+        typer.Option("--bootstrap", help="Kafka/Redpanda bootstrap servers."),
+    ] = None,
+    redis_url: Annotated[
+        str | None,
+        typer.Option("--redis-url", help="Redis URL."),
+    ] = None,
+) -> None:
+    """Run the event-time merchant feature worker."""
+    import asyncio
+
+    from tollgate.config import Settings
+    from tollgate.streaming.merchant_worker import run_merchant_worker
+
+    settings = Settings()
+    cfg_bootstrap = bootstrap or settings.kafka_bootstrap or "localhost:9092"
+    cfg_redis = redis_url or settings.redis_url
+    asyncio.run(run_merchant_worker(bootstrap_servers=cfg_bootstrap, redis_url=cfg_redis))
+
+
+@app.command()
+def replay(
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator transactions.parquet."),
+    ] = Path("data/sim"),
+    url: Annotated[
+        str,
+        typer.Option("--url", help="Scoring API base URL."),
+    ] = "http://localhost:8000",
+    rate: Annotated[
+        float,
+        typer.Option("--rate", help="Target request arrival rate (RPS)."),
+    ] = 200.0,
+    duplicates: Annotated[
+        float,
+        typer.Option("--duplicates", help="Fraction of duplicate retries injected."),
+    ] = 0.05,
+    out_of_order: Annotated[
+        float,
+        typer.Option("--out-of-order", help="Fraction of out-of-order swaps injected."),
+    ] = 0.01,
+    limit: Annotated[
+        int,
+        typer.Option("--limit", help="Maximum number of base transactions to replay (0 = all)."),
+    ] = 2000,
+) -> None:
+    """Replay simulated transactions into the live Scoring API."""
+    import asyncio
+    import json
+    from dataclasses import asdict
+
+    from tollgate.streaming.replayer import run_replay
+
+    summary = asyncio.run(
+        run_replay(
+            sim_dir=sim,
+            url=url,
+            rate=rate,
+            duplicates=duplicates,
+            out_of_order=out_of_order,
+            limit=limit,
+        )
+    )
+    typer.echo(json.dumps(asdict(summary), indent=2))
 
 
 @baseline_app.command("ulb")

@@ -1,0 +1,72 @@
+{
+  "title": "Tollgate Real-Time Risk Engine",
+  "uid": "tollgate-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Request Rate (RPS)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(tollgate_request_latency_seconds_count[1m]))", "legendFormat": "RPS" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Scoring Latency p50 / p95 / p99 (ms)",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum by (le) (rate(tollgate_request_latency_seconds_bucket[1m]))) * 1000", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(tollgate_request_latency_seconds_bucket[1m]))) * 1000", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum by (le) (rate(tollgate_request_latency_seconds_bucket[1m]))) * 1000", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Decision Mix",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum by (decision) (rate(tollgate_decisions_total[1m]))", "legendFormat": "{{decision}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Degraded Decisions by Reason",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum by (reason) (rate(tollgate_degraded_total[1m]))", "legendFormat": "{{reason}}" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Duplicate Requests by Kind",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum by (kind) (rate(tollgate_duplicates_total[1m]))", "legendFormat": "{{kind}}" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Late Stream Events Total",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "tollgate_late_events_total", "legendFormat": "late_events" }
+      ]
+    }
+  ]
+}
