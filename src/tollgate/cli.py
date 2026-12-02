@@ -51,6 +51,99 @@ def simulate(
     typer.echo(json.dumps(manifest, indent=2))
 
 
+@app.command("build-features")
+def build_features(
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output Parquet file for computed offline features."),
+    ] = Path("data/features/features.parquet"),
+) -> None:
+    """Build point-in-time offline features from simulated transactions."""
+    from tollgate.features.offline import build_features_from_sim
+
+    result = build_features_from_sim(sim, out)
+    typer.echo(f"Wrote offline features to {result}")
+
+
+@app.command()
+def train(
+    config: Annotated[
+        Path,
+        typer.Option("--config", help="Path to training YAML config."),
+    ] = Path("configs/training.yaml"),
+    features: Annotated[
+        Path,
+        typer.Option("--features", help="Path to offline features.parquet."),
+    ] = Path("data/features/features.parquet"),
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry output directory."),
+    ] = Path("artifacts/models"),
+) -> None:
+    """Train baselines and LightGBM models, calibrate, and register bundle."""
+    import json
+
+    from tollgate.training.train import run_training
+
+    version, metadata = run_training(
+        config_path=config,
+        features_path=features,
+        sim_dir=sim,
+        model_dir=model_dir,
+    )
+    typer.echo(f"Registered model {version}")
+    typer.echo(json.dumps(metadata["metrics"], indent=2))
+
+
+@app.command()
+def evaluate(
+    policy: Annotated[
+        Path,
+        typer.Option("--policy", help="Path to policy YAML config."),
+    ] = Path("configs/policy.yaml"),
+    rules: Annotated[
+        Path,
+        typer.Option("--rules", help="Path to rules YAML config."),
+    ] = Path("configs/rules.yaml"),
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry directory."),
+    ] = Path("artifacts/models"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output markdown report path."),
+    ] = Path("reports/evaluation.md"),
+    version: Annotated[
+        str | None,
+        typer.Option("--version", help="Model version to evaluate (defaults to champion)."),
+    ] = None,
+) -> None:
+    """Evaluate trained models and cost-policy sensitivity on temporal holdout."""
+    from tollgate.evaluation.report import run_evaluation
+
+    cmd = (
+        f"uv run tollgate evaluate --policy {policy} --rules {rules} "
+        f"--model-dir {model_dir} --out {out}"
+    )
+    report_path = run_evaluation(
+        policy_path=policy,
+        rules_path=rules,
+        model_dir=model_dir,
+        out_path=out,
+        version=version,
+        command_str=cmd,
+    )
+    typer.echo(f"Wrote evaluation report to {report_path}")
+
+
 @baseline_app.command("ulb")
 def baseline_ulb(
     data_path: Annotated[

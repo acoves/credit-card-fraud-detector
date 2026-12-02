@@ -1,4 +1,4 @@
-.PHONY: lint format typecheck test simulate
+.PHONY: lint format typecheck test simulate features train evaluate
 
 lint:
 	uv run ruff check .
@@ -16,3 +16,12 @@ test:
 
 simulate:
 	uv run tollgate simulate --config configs/simulator.yaml --out data/sim
+
+features:
+	uv run tollgate build-features --sim data/sim --out data/features/features.parquet
+
+train:
+	uv run tollgate train --config configs/training.yaml --features data/features/features.parquet --sim data/sim
+
+evaluate:
+	uv run tollgate evaluate --policy configs/policy.yaml --rules configs/rules.yaml --model-dir artifacts/models --out reports/evaluation.md
