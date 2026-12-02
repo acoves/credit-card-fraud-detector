@@ -1,0 +1,11 @@
+﻿{
+    "decision":  "challenge",
+    "fraud_probability":  0.5,
+    "expected_loss_eur":  0.0,
+    "reasons":  [
+                    "rule:card_count_60s\u003e10"
+                ],
+    "model_version":  "lgbm-20261202-155210",
+    "degraded":  false,
+    "latency_ms":  5.637
+}

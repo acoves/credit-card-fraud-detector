@@ -35,7 +35,7 @@ services:
   api:
     image: tollgate:local
     build: .
-    command: ["uvicorn", "tollgate.serving.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    command: ["uvicorn", "tollgate.serving.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
     ports:
       - "8000:8000"
     environment:
@@ -43,6 +43,7 @@ services:
       KAFKA_BOOTSTRAP: redpanda:9092
       MODEL_DIR: /app/artifacts/models
       OUTBOX_DIR: /app/var/outbox
+      OMP_NUM_THREADS: "1"
     volumes:
       - ./artifacts:/app/artifacts:ro
       - ./configs:/app/configs:ro

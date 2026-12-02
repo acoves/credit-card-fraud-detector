@@ -133,10 +133,10 @@ class ScoringService:
             return resp
 
         try:
-            prob, lite_reasons = await asyncio.wait_for(
-                asyncio.to_thread(self.bundle.predict_lite, lite_feats),
-                timeout=self.settings.model_timeout_ms / 1000.0,
-            )
+            t0 = time.perf_counter()
+            prob, lite_reasons = self.bundle.predict_lite(lite_feats)
+            if (time.perf_counter() - t0) * 1000.0 > self.settings.model_timeout_ms:
+                raise TimeoutError("Lite model inference exceeded timeout")
             policy_dec = decide_one(prob, req.amount, self.policy_cfg)
             resp = self._record_and_build(
                 decision=policy_dec.decision,
@@ -291,10 +291,10 @@ class ScoringService:
             )
         else:
             try:
-                prob, reasons = await asyncio.wait_for(
-                    asyncio.to_thread(self.bundle.predict_full, fetch.features),
-                    timeout=self.settings.model_timeout_ms / 1000.0,
-                )
+                t0 = time.perf_counter()
+                prob, reasons = self.bundle.predict_full(fetch.features)
+                if (time.perf_counter() - t0) * 1000.0 > self.settings.model_timeout_ms:
+                    raise TimeoutError("Full model inference exceeded timeout")
                 policy_dec = decide_one(prob, req.amount, self.policy_cfg)
                 resp = self._record_and_build(
                     decision=policy_dec.decision,
