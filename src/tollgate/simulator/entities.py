@@ -88,7 +88,7 @@ def generate_entities(
 
     merchant_ids = np.array([f"m_{i + 1:04d}" for i in range(n_merchants)])
     merch_lat = rng.uniform(LAT_MIN, LAT_MAX, size=n_merchants)
-    merch_lon = rng.uniform(LON_MIN, LAT_MAX, size=n_merchants)
+    merch_lon = rng.uniform(LON_MIN, LON_MAX, size=n_merchants)
     merch_mcc = np.asarray(rng.choice(MCC_CODES, size=n_merchants), dtype=np.str_)
     merch_channel = np.asarray(
         rng.choice(["pos", "ecommerce"], size=n_merchants, p=[0.65, 0.35]), dtype=np.str_
