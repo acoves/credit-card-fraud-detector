@@ -24,6 +24,7 @@ from tollgate.simulator.labels import generate_chargeback_labels
 from tollgate.simulator.scenarios import (
     apply_v1_tx_scenarios,
     build_v1_compromised_windows,
+    generate_card_testing_bursts,
     utc_day_start,
 )
 
@@ -142,8 +143,18 @@ def run_simulation(
         days, cust_idx, merch_idx, amounts, merchant_windows, card_windows, rng
     )
 
+    bursts = generate_card_testing_bursts(cfg, entities, start_dt, rng)
+    if len(bursts.event_ts) > 0:
+        event_ts = np.concatenate([event_ts, bursts.event_ts])
+        cust_idx = np.concatenate([cust_idx, bursts.cust_idx])
+        merch_idx = np.concatenate([merch_idx, bursts.merch_idx])
+        amounts = np.concatenate([amounts, bursts.amounts])
+        is_fraud = np.concatenate([is_fraud, bursts.is_fraud])
+        scenario = np.concatenate([scenario, bursts.scenario])
+        attacks.extend(bursts.attacks)
+
     # Chronological deterministic ordering before assigning transaction IDs
-    order = np.lexsort((cust_idx, merch_idx, event_ts))
+    order = np.lexsort((np.arange(len(event_ts)), amounts, cust_idx, merch_idx, event_ts))
     event_ts = event_ts[order]
     cust_idx = cust_idx[order]
     merch_idx = merch_idx[order]
