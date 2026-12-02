@@ -51,6 +51,24 @@ def simulate(
     typer.echo(json.dumps(manifest, indent=2))
 
 
+@app.command("build-features")
+def build_features(
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output Parquet file for computed offline features."),
+    ] = Path("data/features/features.parquet"),
+) -> None:
+    """Build point-in-time offline features from simulated transactions."""
+    from tollgate.features.offline import build_features_from_sim
+
+    result = build_features_from_sim(sim, out)
+    typer.echo(f"Wrote offline features to {result}")
+
+
 @baseline_app.command("ulb")
 def baseline_ulb(
     data_path: Annotated[
