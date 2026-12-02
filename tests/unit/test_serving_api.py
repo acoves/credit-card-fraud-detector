@@ -41,7 +41,9 @@ def trained_bundle(tmp_path_factory: pytest.TempPathFactory) -> ModelBundle:
 async def test_scoring_api_end_to_end_and_retry(trained_bundle: ModelBundle) -> None:
     redis = fakeredis.aioredis.FakeRedis()
     app = create_app(
-        settings=Settings(MODEL_DIR=Path("nonexistent")),
+        settings=Settings(
+            MODEL_DIR=Path("nonexistent"), REDIS_TIMEOUT_MS=200, MODEL_TIMEOUT_MS=200
+        ),
         redis_client=redis,
         bundle=trained_bundle,
     )

@@ -88,7 +88,12 @@ async def test_idempotency_sequential_and_concurrent_retries(tmp_path: Path) -> 
     bundle = ModelBundle.load_champion(model_dir)
     assert bundle is not None
 
-    settings = Settings(IDEM_TTL_S=600, INFLIGHT_WAIT_MS=50)
+    settings = Settings(
+        IDEM_TTL_S=600,
+        INFLIGHT_WAIT_MS=50,
+        REDIS_TIMEOUT_MS=200,
+        MODEL_TIMEOUT_MS=200,
+    )
     policy_cfg = PolicyConfig()
     rules_cfg = RulesConfig()
 
