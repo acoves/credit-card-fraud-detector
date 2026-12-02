@@ -37,3 +37,13 @@ Optionally install pre-commit hooks:
 uv tool install pre-commit
 pre-commit install
 ```
+
+## Dependency Updates
+
+Dependency updates are managed manually by maintainers rather than automated bots. To upgrade a dependency and regenerate `uv.lock`, open a regular pull request with:
+
+```bash
+uv lock --upgrade-package <package-name>
+uv sync --frozen --group dev
+```
+
