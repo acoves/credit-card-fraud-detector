@@ -1,0 +1,12 @@
+seed: 42
+dispute_window_days: 30
+train_end_day: 70
+cal_end_day: 84
+test_end_day: 120
+
+promotion:
+  min_savings_lift_pct: 1.0
+  max_brier_degradation: 0.002
+  max_disagreement_rate: 0.05
+  max_inference_p99_ms: 3.0
+  max_alert_rate_multiplier: 1.25

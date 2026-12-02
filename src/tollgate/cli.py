@@ -69,6 +69,40 @@ def build_features(
     typer.echo(f"Wrote offline features to {result}")
 
 
+@app.command()
+def train(
+    config: Annotated[
+        Path,
+        typer.Option("--config", help="Path to training YAML config."),
+    ] = Path("configs/training.yaml"),
+    features: Annotated[
+        Path,
+        typer.Option("--features", help="Path to offline features.parquet."),
+    ] = Path("data/features/features.parquet"),
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry output directory."),
+    ] = Path("artifacts/models"),
+) -> None:
+    """Train baselines and LightGBM models, calibrate, and register bundle."""
+    import json
+
+    from tollgate.training.train import run_training
+
+    version, metadata = run_training(
+        config_path=config,
+        features_path=features,
+        sim_dir=sim,
+        model_dir=model_dir,
+    )
+    typer.echo(f"Registered model {version}")
+    typer.echo(json.dumps(metadata["metrics"], indent=2))
+
+
 @baseline_app.command("ulb")
 def baseline_ulb(
     data_path: Annotated[
