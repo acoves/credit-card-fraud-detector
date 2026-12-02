@@ -40,7 +40,7 @@ tracking = [
 
 [dependency-groups]
 dev = [
-  "fakeredis[lua]>=2.25.0",
+  "fakeredis[lua]>=2.41.0",
   "imbalanced-learn>=0.12.4",
   "ipykernel>=6.29.5",
   "jupyter>=1.1.1",
