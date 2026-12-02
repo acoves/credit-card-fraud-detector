@@ -87,6 +87,8 @@ module = [
   "fakeredis.*",
   "duckdb.*",
   "mlflow.*",
+  "pyarrow.*",
+  "matplotlib.*",
 ]
 ignore_missing_imports = true
 
