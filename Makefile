@@ -1,4 +1,4 @@
-.PHONY: lint format typecheck test
+.PHONY: lint format typecheck test simulate
 
 lint:
 	uv run ruff check .
@@ -13,3 +13,6 @@ typecheck:
 
 test:
 	uv run pytest tests/unit -q
+
+simulate:
+	uv run tollgate simulate --config configs/simulator.yaml --out data/sim

@@ -29,6 +29,28 @@ def version() -> None:
     typer.echo(f"tollgate {__version__}")
 
 
+@app.command()
+def simulate(
+    config: Annotated[
+        Path,
+        typer.Option("--config", help="Path to simulator YAML config."),
+    ] = Path("configs/simulator.yaml"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output directory for Parquet files and manifest."),
+    ] = Path("data/sim"),
+) -> None:
+    """Run the deterministic transaction and delayed-label simulator."""
+    import json
+
+    from tollgate.simulator.config import load_simulator_config
+    from tollgate.simulator.generator import run_simulation
+
+    cfg, cfg_hash = load_simulator_config(config)
+    manifest = run_simulation(cfg, out, config_hash=cfg_hash)
+    typer.echo(json.dumps(manifest, indent=2))
+
+
 @baseline_app.command("ulb")
 def baseline_ulb(
     data_path: Annotated[
