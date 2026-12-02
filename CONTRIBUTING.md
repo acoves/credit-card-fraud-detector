@@ -1,0 +1,39 @@
+# Contributing to Tollgate
+
+Thank you for your interest in contributing to Tollgate.
+
+## Development Setup
+
+Tollgate uses [uv](https://docs.astral.sh/uv/) for dependency management and Python 3.11+ (3.12/3.13 tested in CI).
+
+```bash
+git clone https://github.com/acoves/credit-card-fraud-detector.git
+cd credit-card-fraud-detector
+uv sync --group dev
+```
+
+Verify the environment:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
+uv run pytest tests/unit
+```
+
+## Workflow
+
+1. Pick an open issue or file a new one using the issue templates.
+2. Create a branch from `main` following `<type>/<issue-number>-<short-slug>` (e.g., `feat/6-feature-specs`, `fix/12-parity-edge-case`, `docs/20-adrs`).
+3. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `ci:`, `test:`, `chore:`, `refactor:`).
+4. Ensure all checks pass locally (`ruff`, `mypy`, `pytest`).
+5. Open a Pull Request referencing the issue (`Closes #N`). All required CI checks must be green before merging.
+
+## Pre-commit Hooks
+
+Optionally install pre-commit hooks:
+
+```bash
+uv tool install pre-commit
+pre-commit install
+```

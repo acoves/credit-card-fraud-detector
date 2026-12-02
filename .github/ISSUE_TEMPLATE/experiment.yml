@@ -1,0 +1,19 @@
+name: Experiment
+description: Propose or track a reproducible ML experiment
+title: "[Experiment]: "
+labels: ["type:experiment"]
+body:
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: What are we testing and what metric decides success?
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Evaluation protocol
+      description: Dataset, temporal split, baseline comparison, and seed.
+    validations:
+      required: true
