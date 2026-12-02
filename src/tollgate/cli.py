@@ -320,5 +320,69 @@ def experiment_feedback_loop(
     typer.echo(res.totals.to_string(index=False))
 
 
+@experiment_app.command("exploration")
+def experiment_exploration(
+    features: Annotated[
+        Path,
+        typer.Option("--features", help="Path to offline features.parquet."),
+    ] = Path("data/features/features.parquet"),
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    policy: Annotated[
+        Path,
+        typer.Option("--policy", help="Path to policy YAML config."),
+    ] = Path("configs/policy.yaml"),
+    rules: Annotated[
+        Path,
+        typer.Option("--rules", help="Path to rules YAML config."),
+    ] = Path("configs/rules.yaml"),
+    training: Annotated[
+        Path,
+        typer.Option("--training", help="Path to training YAML config."),
+    ] = Path("configs/training.yaml"),
+    model_dir: Annotated[
+        Path,
+        typer.Option("--model-dir", help="Model registry directory."),
+    ] = Path("artifacts/models"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output markdown report path."),
+    ] = Path("reports/exploration_ips.md"),
+    epsilon: Annotated[
+        float,
+        typer.Option("--epsilon", help="Exploration probability for declines < max_amount."),
+    ] = 0.01,
+    max_amount: Annotated[
+        float,
+        typer.Option("--max-amount", help="Maximum EUR amount eligible for exploration."),
+    ] = 50.0,
+) -> None:
+    """Evaluate 1% capped exploration and IPS counterfactual savings estimates."""
+    from tollgate.experiments.exploration import run_exploration_experiment
+
+    cmd = (
+        f"uv run tollgate experiment exploration --epsilon {epsilon} "
+        f"--max-amount {max_amount} --out {out}"
+    )
+    res = run_exploration_experiment(
+        features_path=features,
+        sim_dir=sim,
+        policy_path=policy,
+        rules_path=rules,
+        training_path=training,
+        model_dir=model_dir,
+        out_path=out,
+        epsilon=epsilon,
+        max_amount=max_amount,
+        command_str=cmd,
+    )
+    typer.echo(
+        f"Explored {res.explored_count}/{res.eligible_count} declines (< EUR {max_amount:.2f}), "
+        f"direct cost EUR {res.direct_exploration_cost_eur:.2f}; wrote {res.report_path}"
+    )
+
+
 if __name__ == "__main__":
     app()

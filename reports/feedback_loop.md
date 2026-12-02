@@ -45,3 +45,17 @@
 ## Weekly Savings Timeline
 
 ![Feedback-Loop Weekly Net Savings](feedback_loop_savings.png)
+
+## Capped Exploration & Counterfactual IPS Summary
+
+Full holdout details are recorded in [exploration_ips.md](exploration_ips.md) (`lgbm-20261202-155210`, Days 84-120, `409,007` transactions):
+
+- **Exploration rule:** Approve `1.00%` of would-be declines with `amount < EUR 50.00` (`12 / 1,421` eligible declines explored, `12` true frauds exposed, direct cost **EUR 263.52**; `764` declines `>= EUR 50.00` strictly protected by the amount cap).
+- **Counterfactual policy evaluation (`408,243` positivity-supported tx):**
+
+| Candidate Policy | HT-IPS Savings (EUR) | HT 95% CI | SNIPS Savings (EUR) | Oracle Savings (EUR) |
+| --- | ---: | --- | ---: | ---: |
+| `champion_logging_policy` | 254,864.52 | [235,699.24, 274,952.21] | 255,002.56 | 260,030.16 |
+| `relaxed_small_tx_challenge` | 253,857.48 | [236,465.68, 271,434.73] | 253,994.98 | 259,067.80 |
+| `stricter_high_amt_decline` | 254,063.39 | [234,273.54, 273,859.06] | 254,201.00 | 259,229.03 |
+| `lgbm_lite_policy` | 238,146.67 | [222,423.04, 255,533.18] | 238,275.66 | 241,938.87 |
