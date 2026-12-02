@@ -16,8 +16,12 @@ app = typer.Typer(
 )
 baseline_app = typer.Typer(help="Baseline modeling experiments.", no_args_is_help=True)
 worker_app = typer.Typer(help="Streaming background workers.", no_args_is_help=True)
+experiment_app = typer.Typer(
+    help="Delayed-feedback and counterfactual experiments.", no_args_is_help=True
+)
 app.add_typer(baseline_app, name="baseline")
 app.add_typer(worker_app, name="worker")
+app.add_typer(experiment_app, name="experiment")
 
 
 @app.callback()
@@ -267,6 +271,53 @@ def baseline_ulb(
         f"cost: €{info['always_approve_cost_eur']:.2f}"
     )
     typer.echo(summary.to_string(index=False))
+
+
+@experiment_app.command("feedback-loop")
+def experiment_feedback_loop(
+    features: Annotated[
+        Path,
+        typer.Option("--features", help="Path to offline features.parquet."),
+    ] = Path("data/features/features.parquet"),
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator Parquet files."),
+    ] = Path("data/sim"),
+    policy: Annotated[
+        Path,
+        typer.Option("--policy", help="Path to policy YAML config."),
+    ] = Path("configs/policy.yaml"),
+    training: Annotated[
+        Path,
+        typer.Option("--training", help="Path to training YAML config."),
+    ] = Path("configs/training.yaml"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output markdown report path."),
+    ] = Path("reports/feedback_loop.md"),
+    k: Annotated[
+        int,
+        typer.Option("--k", help="Daily human analyst review capacity."),
+    ] = 50,
+) -> None:
+    """Run the 4-strategy delayed-feedback and human-review weekly retraining experiment."""
+    from tollgate.experiments.feedback_loop import run_feedback_loop_experiment
+
+    cmd = (
+        f"uv run tollgate experiment feedback-loop --features {features} "
+        f"--sim {sim} --policy {policy} --training {training} --out {out} --k {k}"
+    )
+    res = run_feedback_loop_experiment(
+        features_path=features,
+        sim_dir=sim,
+        policy_path=policy,
+        training_path=training,
+        out_path=out,
+        review_capacity_per_day=k,
+        command_str=cmd,
+    )
+    typer.echo(f"Wrote feedback-loop report to {res.report_path}")
+    typer.echo(res.totals.to_string(index=False))
 
 
 if __name__ == "__main__":
