@@ -31,6 +31,6 @@ jobs:
         with:
           context: .
           push: ${{ startsWith(github.ref, 'refs/tags/v') }}
-          tags: ghcr.io/acoves/credit-card-fraud-detector:${{ github.ref_name }}
+          tags: ${{ startsWith(github.ref, 'refs/tags/v') && format('ghcr.io/acoves/credit-card-fraud-detector:{0}', github.ref_name) || format('ghcr.io/acoves/credit-card-fraud-detector:sha-{0}', github.sha) }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
