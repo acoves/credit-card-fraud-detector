@@ -49,7 +49,7 @@ async def test_api_redis_end_to_end(tmp_path: Path) -> None:
 
     redis_client = await _make_redis_client()
     app = create_app(
-        settings=Settings(MODEL_DIR=model_dir),
+        settings=Settings(MODEL_DIR=model_dir, REDIS_TIMEOUT_MS=200, MODEL_TIMEOUT_MS=200),
         redis_client=redis_client,
         bundle=bundle,
     )
