@@ -21,13 +21,21 @@ uv run mypy src
 uv run pytest tests/unit
 ```
 
-## Workflow
+## Branching Model
+
+Tollgate follows a structured multi-branch workflow:
+
+- `main`: stable, released milestone snapshots only. Updated exclusively via release pull requests from `develop` at the completion of each milestone.
+- `develop`: default integration branch where completed features, fixes, and experiments land.
+- Feature branches (`feat/<issue>-<slug>`, `fix/<issue>-<slug>`, `docs/<issue>-<slug>`, `ci/<issue>-<slug>`, `test/<issue>-<slug>`): always branched off `develop` and merged back into `develop` via **merge commits** (`--merge`) once all required CI checks pass. Feature branches are preserved in repository history rather than deleted on merge.
+
+### Workflow
 
 1. Pick an open issue or file a new one using the issue templates.
-2. Create a branch from `main` following `<type>/<issue-number>-<short-slug>` (e.g., `feat/6-feature-specs`, `fix/12-parity-edge-case`, `docs/20-adrs`).
+2. Create a branch from `develop` following `<type>/<issue-number>-<short-slug>` (e.g., `feat/6-feature-specs`, `fix/12-parity-edge-case`, `docs/20-adrs`).
 3. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `ci:`, `test:`, `chore:`, `refactor:`).
 4. Ensure all checks pass locally (`ruff`, `mypy`, `pytest`).
-5. Open a Pull Request referencing the issue (`Closes #N`). All required CI checks must be green before merging.
+5. Open a Pull Request targeting `develop` and referencing the issue (`Closes #N`). All required CI checks must be green before merging with a merge commit.
 
 ## Pre-commit Hooks
 
