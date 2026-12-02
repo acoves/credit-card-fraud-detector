@@ -190,6 +190,53 @@ def worker_merchant(
     asyncio.run(run_merchant_worker(bootstrap_servers=cfg_bootstrap, redis_url=cfg_redis))
 
 
+@app.command()
+def replay(
+    sim: Annotated[
+        Path,
+        typer.Option("--sim", help="Directory containing simulator transactions.parquet."),
+    ] = Path("data/sim"),
+    url: Annotated[
+        str,
+        typer.Option("--url", help="Scoring API base URL."),
+    ] = "http://localhost:8000",
+    rate: Annotated[
+        float,
+        typer.Option("--rate", help="Target request arrival rate (RPS)."),
+    ] = 200.0,
+    duplicates: Annotated[
+        float,
+        typer.Option("--duplicates", help="Fraction of duplicate retries injected."),
+    ] = 0.05,
+    out_of_order: Annotated[
+        float,
+        typer.Option("--out-of-order", help="Fraction of out-of-order swaps injected."),
+    ] = 0.01,
+    limit: Annotated[
+        int,
+        typer.Option("--limit", help="Maximum number of base transactions to replay (0 = all)."),
+    ] = 2000,
+) -> None:
+    """Replay simulated transactions into the live Scoring API."""
+    import asyncio
+    import json
+    from dataclasses import asdict
+
+    from tollgate.streaming.replayer import run_replay
+
+    summary = asyncio.run(
+        run_replay(
+            sim_dir=sim,
+            url=url,
+            rate=rate,
+            duplicates=duplicates,
+            out_of_order=out_of_order,
+            limit=limit,
+        )
+    )
+    typer.echo(json.dumps(asdict(summary), indent=2))
+
+
 @baseline_app.command("ulb")
 def baseline_ulb(
     data_path: Annotated[

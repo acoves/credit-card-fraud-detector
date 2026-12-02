@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: tollgate-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+
+  - job_name: tollgate-merchant-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["merchant-worker:9101"]

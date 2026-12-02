@@ -1,0 +1,17 @@
+.git
+.venv
+.private
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+data
+artifacts
+var
+mlruns
+reports
+notebooks
+tests
+loadtest
+docs
